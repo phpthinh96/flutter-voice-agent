@@ -49,7 +49,11 @@ Future<void> main(List<String> args) async {
       allowedPackages: allowedToolPackages,
     ),
   ).attach();
-  runApp(VoiceAgentApp(session: controller.session, autoStart: autoStart));
+  runApp(VoiceAgentApp(
+    session: controller.session,
+    pushToTalk: controller,
+    autoStart: autoStart,
+  ));
 }
 
 /// A transport that refuses to connect; used when the API key is missing so
