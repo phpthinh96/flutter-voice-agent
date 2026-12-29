@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_agent/agent/types.dart';
 import 'package:voice_agent/src/voice_chat_screen.dart';
 import 'package:voice_agent/src/voice_session.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// A [VoiceTransport] double that records what the session sent and lets
 /// tests push server events or force a connection failure.
@@ -17,6 +18,7 @@ class _FakeTransport implements VoiceTransport {
   final StreamController<ServerEvent> controller =
       StreamController<ServerEvent>.broadcast();
   bool failNextConnect = false;
+  bool failWithWebSocket = false;
 
   @override
   Stream<ServerEvent> get events => controller.stream;
@@ -25,7 +27,9 @@ class _FakeTransport implements VoiceTransport {
   Future<void> connect() async {
     if (failNextConnect) {
       failNextConnect = false;
-      throw const SocketException('offline');
+      throw failWithWebSocket
+          ? WebSocketChannelException('Connection failed')
+          : const SocketException('offline');
     }
   }
 
@@ -166,12 +170,25 @@ void main() {
 
     await _startVoiceSession(tester);
 
-    expect(session.errorMessage,
-        'Network failure: could not reach the Gemini Live API.');
-    expect(
-        find.text('Network failure: could not reach the Gemini Live API.'),
-        findsOne);
+    expect(session.errorMessage, contains('live WebSocket'));
+    expect(session.isConnectionError, isTrue);
     expect(session.state, VoiceSessionState.idle);
+    // The error-state UI shows the red connection-failed chip.
+    expect(find.text('Không kết nối được'), findsOne);
+  });
+
+  testWidgets('a failed live WebSocket connect shows the connection-failed state',
+      (tester) async {
+    transport.failNextConnect = true;
+    transport.failWithWebSocket = true;
+    await pumpScreen(tester);
+
+    await _startVoiceSession(tester);
+
+    // The banner says the WebSocket could not connect, not a raw exception dump.
+    expect(find.text('Không kết nối được'), findsOne);
+    expect(find.textContaining('live WebSocket'), findsOne);
+    expect(find.text('Listening'), findsNothing);
   });
 
   testWidgets('transcript lines render user and assistant bubbles',

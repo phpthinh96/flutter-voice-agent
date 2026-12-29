@@ -1,7 +1,9 @@
+// ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
 import 'dart:io' show SocketException, WebSocketException;
 
 import 'package:voice_agent/agent/types.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'transcript.dart';
 
@@ -135,6 +137,7 @@ class VoiceSession {
 
   VoiceSessionState _state = VoiceSessionState.idle;
   String? _errorMessage;
+  bool _connectionError = false;
   bool _disposed = false;
   StreamSubscription<ServerEvent>? _subscription;
   final ConversationTranscript _transcript = ConversationTranscript();
@@ -143,6 +146,10 @@ class VoiceSession {
   VoiceSessionState get state => _state;
 
   String? get errorMessage => _errorMessage;
+
+  /// Whether the last error came from opening the Live WebSocket; the UI
+  /// renders a distinct connection-failed state for it.
+  bool get isConnectionError => _connectionError;
 
   List<ConversationLine> get transcript => _transcript.lines;
 
@@ -180,6 +187,7 @@ class VoiceSession {
       return StartResult.missingApiKey;
     }
     _errorMessage = null;
+    _connectionError = false;
     _setState(VoiceSessionState.connecting);
     try {
       _subscription = transport.events.listen(_onEvent, onError: _onError);
@@ -191,7 +199,9 @@ class VoiceSession {
       // already-completed erroring stream would deadlock the test teardown.
       unawaited(_subscription?.cancel());
       _subscription = null;
-      _errorMessage = _describeError(error);
+      final failure = _describeError(error);
+      _errorMessage = failure.message;
+      _connectionError = failure.connectionError;
       _setState(VoiceSessionState.idle);
       return StartResult.failed;
     }
@@ -219,7 +229,9 @@ class VoiceSession {
 
   void _onError(Object error) {
     if (_disposed) return;
-    _errorMessage = _describeError(error);
+    final failure = _describeError(error);
+    _errorMessage = failure.message;
+    _connectionError = failure.connectionError;
     _setState(VoiceSessionState.idle);
   }
 
@@ -256,11 +268,20 @@ class VoiceSession {
     _setState(VoiceSessionState.idle);
   }
 
-  String _describeError(Object error) {
-    if (error is WebSocketException || error is SocketException) {
-      return 'Network failure: could not reach the Gemini Live API.';
+  /// Maps a transport failure to a user-facing message plus whether it is a
+  /// connection failure, so the UI can render the connection-failed state.
+  ({String message, bool connectionError}) _describeError(Object error) {
+    if (error is WebSocketException ||
+        error is SocketException ||
+        error is WebSocketChannelException) {
+      return (
+        message:
+            'Could not reach the Gemini Live API over the live WebSocket. '
+            'Check your network connection and try again.',
+        connectionError: true,
+      );
     }
-    return 'Connection failed: $error';
+    return (message: 'Connection failed: $error', connectionError: false);
   }
 
   void dispose() {

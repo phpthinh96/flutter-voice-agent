@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'transcript.dart';
@@ -9,6 +11,7 @@ class VoiceChatScreen extends StatefulWidget {
   const VoiceChatScreen({
     required this.session,
     this.apiKeyProvider,
+    this.autoStart = false,
     super.key,
   });
 
@@ -17,6 +20,10 @@ class VoiceChatScreen extends StatefulWidget {
   /// Supplies the API key when the session starts. Defaults to the build-time
   /// `GEMINI_API_KEY` dart-define; tests inject a fixed key instead.
   final String? Function()? apiKeyProvider;
+
+  /// When true the screen engages the mic immediately on open, used by the
+  /// Android AssistantRole entry which launches straight into a voice turn.
+  final bool autoStart;
 
   @override
   State<VoiceChatScreen> createState() => _VoiceChatScreenState();
@@ -27,6 +34,7 @@ class _VoiceChatScreenState extends State<VoiceChatScreen> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSessionChanged);
+    if (widget.autoStart) unawaited(_toggle());
   }
 
   @override
@@ -87,7 +95,10 @@ class _VoiceChatScreenState extends State<VoiceChatScreen> {
             _ErrorBanner(message: session.errorMessage!),
           Padding(
             padding: const EdgeInsets.all(24),
-            child: _StatusChip(state: session.state),
+            child: _StatusChip(
+              state: session.state,
+              connectionError: session.isConnectionError,
+            ),
           ),
           Expanded(
             child: session.transcript.isEmpty
@@ -126,9 +137,13 @@ class _VoiceChatScreenState extends State<VoiceChatScreen> {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.state});
+  const _StatusChip({required this.state, this.connectionError = false});
 
   final VoiceSessionState state;
+
+  /// True when the last session error was a WebSocket connection failure;
+  /// the chip switches to the red connection-failed variant.
+  final bool connectionError;
 
   String get _label => switch (state) {
         VoiceSessionState.idle => 'Idle',
@@ -139,12 +154,22 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Align(
       alignment: Alignment.centerLeft,
-      child: Chip(
-        label: Text(_label),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      ),
+      child: connectionError
+          ? Chip(
+              label: Text('Không kết nối được',
+                  style: TextStyle(color: colorScheme.onErrorContainer)),
+              backgroundColor: colorScheme.errorContainer,
+              avatar: Icon(Icons.error_outline_rounded,
+                  size: 18, color: colorScheme.onErrorContainer),
+            )
+          : Chip(
+              label: Text(_label),
+              backgroundColor:
+                  Theme.of(context).colorScheme.surfaceContainerHigh,
+            ),
     );
   }
 }
