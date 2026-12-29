@@ -18,7 +18,7 @@ abstract final class AgentToolNames {
 /// model can summarize instead of looping forever).
 const int kMaxToolExecutionsPerTurn = 10;
 
-/// Tool definitions as function declarations for the Live API.
+/// Tool definitions as wire-shaped function declarations for the Live API.
 ///
 /// `launch_app`, `tap` and `type_text` mutate device state and are BLOCKING:
 /// the session must wait for the handler result. `read_screen` is a pure
@@ -42,7 +42,7 @@ class AgentToolDeclarations {
         },
         'required': ['package'],
       },
-      'blockingMode': 'BLOCKING',
+      'behavior': 'BLOCKING',
     },
     {
       'name': AgentToolNames.tap,
@@ -66,7 +66,7 @@ class AgentToolDeclarations {
           },
         },
       },
-      'blockingMode': 'BLOCKING',
+      'behavior': 'BLOCKING',
     },
     {
       'name': AgentToolNames.typeText,
@@ -81,7 +81,7 @@ class AgentToolDeclarations {
         },
         'required': ['text'],
       },
-      'blockingMode': 'BLOCKING',
+      'behavior': 'BLOCKING',
     },
     {
       'name': AgentToolNames.readScreen,
@@ -99,7 +99,7 @@ class AgentToolDeclarations {
           },
         },
       },
-      'blockingMode': 'NON_BLOCKING',
+      'behavior': 'NON_BLOCKING',
     },
   ];
 

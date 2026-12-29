@@ -19,14 +19,14 @@ void main() {
     test('mutating tools are BLOCKING, read_screen is NON_BLOCKING', () {
       for (final decl in AgentToolDeclarations.functionDeclarations) {
         if (decl['name'] == AgentToolNames.readScreen) {
-          expect(decl['blockingMode'], 'NON_BLOCKING');
+          expect(decl['behavior'], 'NON_BLOCKING');
         } else {
-          expect(decl['blockingMode'], 'BLOCKING');
+          expect(decl['behavior'], 'BLOCKING');
         }
       }
     });
 
-    test('modeOf mirrors blockingMode for each tool name', () {
+    test('modeOf mirrors the behavior key for each tool name', () {
       expect(AgentToolDeclarations.modeOf(AgentToolNames.launchApp),
           ToolExecutionMode.blocking);
       expect(AgentToolDeclarations.modeOf(AgentToolNames.tap),

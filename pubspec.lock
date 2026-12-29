@@ -176,6 +176,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2.0"
+  gemini_live:
+    dependency: "direct main"
+    description:
+      name: gemini_live
+      sha256: "5ac40ea2c030d569261ebcdc1623c35e0d1196b1b4c19cd6741045b700dd21f3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2026.12.26"
   glob:
     dependency: transitive
     description:
@@ -184,6 +192,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  http:
+    dependency: transitive
+    description:
+      name: http
+      sha256: "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.7.0"
   http_multi_server:
     dependency: transitive
     description:
@@ -216,6 +232,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.0"
+  json_annotation:
+    dependency: transitive
+    description:
+      name: json_annotation
+      sha256: "2a743920d81b7910627f68ee2c9ac1fc0bfee32b9fc3403587d7c6791ca12f80"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.12.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -381,6 +405,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  sound_stream:
+    dependency: "direct main"
+    description:
+      name: sound_stream
+      sha256: "534abce3531eaba52f04ea4c0808ec60da1b9db8a5f644042f14fa784343b540"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.4.2"
   source_map_stack_trace:
     dependency: transitive
     description:
