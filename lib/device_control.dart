@@ -39,16 +39,53 @@ class ScreenNode {
   /// Whether the node is currently visible on screen.
   final bool isVisible;
 
+  /// X position of the node's bounding box in logical pixels, or null when
+  /// the platform did not report bounds.
+  final double? x;
+
+  /// Y position of the node's bounding box in logical pixels, or null when
+  /// the platform did not report bounds.
+  final double? y;
+
+  /// Width of the node's bounding box in logical pixels, or null when the
+  /// platform did not report bounds.
+  final double? width;
+
+  /// Height of the node's bounding box in logical pixels, or null when the
+  /// platform did not report bounds.
+  final double? height;
+
   /// Child nodes of this node.
   final List<ScreenNode> children;
 
-  ScreenNode({this.text = '', this.isVisible = true, List<ScreenNode>? children})
-      : children = children ?? const [];
+  ScreenNode({
+    this.text = '',
+    this.isVisible = true,
+    this.x,
+    this.y,
+    this.width,
+    this.height,
+    List<ScreenNode>? children,
+  }) : children = children ?? const [];
+
+  /// Center of the node's bounding box, or null when bounds are missing.
+  ({double x, double y})? get center {
+    final node = this;
+    final x = node.x, y = node.y, width = node.width, height = node.height;
+    if (x == null || y == null || width == null || height == null) {
+      return null;
+    }
+    return (x: x + width / 2, y: y + height / 2);
+  }
 
   factory ScreenNode.fromMap(Map<String, Object?> map) {
     return ScreenNode(
       text: map['text'] as String? ?? '',
       isVisible: map['visible'] as bool? ?? true,
+      x: (map['x'] as num?)?.toDouble(),
+      y: (map['y'] as num?)?.toDouble(),
+      width: (map['width'] as num?)?.toDouble(),
+      height: (map['height'] as num?)?.toDouble(),
       children: (map['children'] as List<Object?>?)
               ?.map((child) => ScreenNode.fromMap(
                     Map<String, Object?>.from(
@@ -120,8 +157,9 @@ class DeviceControlService {
     await _invoke('typeText', {'text': text});
   }
 
-  /// Returns the visible text nodes on the current screen, in reading order.
-  Future<List<String>> readScreen() async {
+  /// Returns the full accessibility node tree of the current screen,
+  /// including node bounds, for element targeting.
+  Future<List<ScreenNode>> readNodes() async {
     final result = await _invoke('readScreen');
     final map = result is Map
         ? Map<String, Object?>.from(result.cast<Object?, Object?>())
@@ -133,8 +171,12 @@ class DeviceControlService {
                 ))
             .toList() ??
         const <ScreenNode>[];
-    return collectVisibleTexts(nodes);
+    return nodes;
   }
+
+  /// Returns the visible text nodes on the current screen, in reading order.
+  Future<List<String>> readScreen() async =>
+      collectVisibleTexts(await readNodes());
 
   Future<Object?> _invoke(String method, [Map<String, Object?>? arguments]) async {
     try {

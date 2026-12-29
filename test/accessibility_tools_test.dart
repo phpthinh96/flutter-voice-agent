@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_agent/agent/agent_tools.dart';
@@ -86,6 +84,86 @@ void main() {
     expect(mock.calls.map((c) => c.method), ['tap']);
     expect(mock.lastArgumentsOf('tap'), {'x': 312.5, 'y': 774.0});
     expect(result.status, ToolExecutionStatus.success);
+  });
+
+  test('tap with a text label finds the node and taps its center', () async {
+    mock.setResult('readScreen', {
+      'nodes': [
+        {
+          'text': 'Search bar',
+          'visible': true,
+          'x': 100.0,
+          'y': 200.0,
+          'width': 300.0,
+          'height': 80.0,
+        },
+        {
+          'text': 'Search bar duplicate',
+          'visible': true,
+          'x': 0.0,
+          'y': 0.0,
+          'width': 100.0,
+          'height': 50.0,
+        },
+      ],
+    });
+
+    final result = await handler.handle(const ToolCall(
+      name: AgentToolNames.tap,
+      id: 'c2b',
+      arguments: {'text': 'search bar'},
+    ));
+
+    expect(mock.calls.map((c) => c.method), ['readScreen', 'tap']);
+    expect(mock.lastArgumentsOf('tap'), {'x': 250.0, 'y': 240.0});
+    expect(result.status, ToolExecutionStatus.success);
+    expect(result.output, contains('250'));
+  });
+
+  test('tap with a text label errors when nothing matches', () async {
+    mock.setResult('readScreen', {
+      'nodes': [
+        {
+          'text': 'Settings',
+          'visible': true,
+          'x': 10.0,
+          'y': 20.0,
+          'width': 30.0,
+          'height': 40.0,
+        },
+      ],
+    });
+
+    final result = await handler.handle(const ToolCall(
+      name: AgentToolNames.tap,
+      id: 'c2c',
+      arguments: {'text': 'nonexistent button'},
+    ));
+
+    expect(mock.calls.map((c) => c.method), ['readScreen']);
+    expect(result.status, ToolExecutionStatus.error);
+    expect(result.output.toLowerCase(), contains('not found'));
+  });
+
+  test('tap with a text label errors when the node has no bounds', () async {
+    mock.setResult('readScreen', {
+      'nodes': [
+        {
+          'text': 'YouTube',
+          'visible': true,
+        },
+      ],
+    });
+
+    final result = await handler.handle(const ToolCall(
+      name: AgentToolNames.tap,
+      id: 'c2d',
+      arguments: {'text': 'YouTube'},
+    ));
+
+    expect(mock.calls.map((c) => c.method), ['readScreen']);
+    expect(result.status, ToolExecutionStatus.error);
+    expect(result.output.toLowerCase(), contains('bounds'));
   });
 
   test('type_text sends the text to the platform', () async {
