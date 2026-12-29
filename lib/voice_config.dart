@@ -14,6 +14,7 @@ String? resolveGeminiApiKey() =>
 const Set<String> allowedToolPackages = <String>{
   'com.android.settings',
   'com.google.android.apps.youtube.music',
+  'com.google.android.youtube',
   'com.android.chrome',
   'com.google.android.apps.maps',
   'com.google.android.calendar',
