@@ -1,0 +1,12 @@
+{
+  "name": "pw-device-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:device-control": "playwright test tests/device-control.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}
