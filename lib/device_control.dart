@@ -84,6 +84,11 @@ class DeviceControlService {
   static const String accessibilityNotEnabledCode =
       'accessibility_not_enabled';
 
+  DeviceControlService({MethodChannel? channel})
+      : _channel = channel ?? const MethodChannel(kDeviceControlChannel);
+
+  final MethodChannel _channel;
+
   /// Whether the Android service is running and granted.
   Future<bool> isEnabled() async {
     final enabled = await _invoke('isEnabled');
@@ -144,5 +149,3 @@ class DeviceControlService {
     }
   }
 }
-
-const MethodChannel _channel = MethodChannel(kDeviceControlChannel);

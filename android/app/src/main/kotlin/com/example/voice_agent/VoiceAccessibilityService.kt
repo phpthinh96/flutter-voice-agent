@@ -1,9 +1,11 @@
 package com.example.voice_agent
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityService.GestureResultCallback
 import android.accessibilityservice.GestureDescription
 import android.content.Intent
 import android.graphics.Path
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -83,14 +85,14 @@ class VoiceAccessibilityService : AccessibilityService() {
         }
         return mapOf(
             "text" to node.text?.toString().orEmpty(),
-            "visible" to node.isVisible,
+            "visible" to (Build.VERSION.SDK_INT >= 30 && node.isVisibleToUser()),
             "children" to children,
         )
     }
 
     /** Taps the screen at [x], [y]. */
     fun tap(x: Double, y: Double): Boolean {
-        val path = Path().apply { moveTo(x, y) }
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, 100L))
             .build()
@@ -100,8 +102,8 @@ class VoiceAccessibilityService : AccessibilityService() {
     /** Swipes from [x1], [y1] to [x2], [y2]. */
     fun swipe(x1: Double, y1: Double, x2: Double, y2: Double): Boolean {
         val path = Path().apply {
-            moveTo(x1, y1)
-            lineTo(x2, y2)
+            moveTo(x1.toFloat(), y1.toFloat())
+            lineTo(x2.toFloat(), y2.toFloat())
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, 300L))
@@ -122,7 +124,7 @@ class VoiceAccessibilityService : AccessibilityService() {
                 dispatched = false
                 latch.countDown()
             }
-        })
+        }, null)
         // Block until the platform reports the gesture result so callers get
         // an accurate success/failure answer.
         latch.await(5, TimeUnit.SECONDS)
@@ -134,7 +136,7 @@ class VoiceAccessibilityService : AccessibilityService() {
         val focused = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             ?: return false
         val arguments = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT.id, text)
+            putString(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT.id.toString(), text)
         }
         return focused.performAction(
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT.id,
