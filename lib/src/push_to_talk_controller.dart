@@ -78,18 +78,9 @@ class PushToTalkController {
       case StartResult.started:
         break;
     }
-    await audio.initialize();
-    await audio.start();
-    _eventSubscription = transport.events.listen(
-      (event) {
-        if (event case ServerEvent audioEvent
-            when audioEvent.audioPcm != null) {
-          audio.write(audioEvent.audioPcm!);
-        }
-      },
-      // Transport errors are surfaced by the session; just don't rethrow.
-      onError: (Object _) {},
-    );
+    // Start the mic before any other awaits: the session is already in the
+    // listening state, so a stop tap must always tear the capture down even
+    // if the audio player is still initializing.
     try {
       _micSubscription = (await mic.start()).listen(
         session.sendAudio,
@@ -102,6 +93,18 @@ class PushToTalkController {
       _failMic(error);
       return PushToTalkResult.micFailure;
     }
+    await audio.initialize();
+    await audio.start();
+    _eventSubscription = transport.events.listen(
+      (event) {
+        if (event case ServerEvent audioEvent
+            when audioEvent.audioPcm != null) {
+          audio.write(audioEvent.audioPcm!);
+        }
+      },
+      // Transport errors are surfaced by the session; just don't rethrow.
+      onError: (Object _) {},
+    );
     _notify();
     return PushToTalkResult.started;
   }
@@ -116,13 +119,15 @@ class PushToTalkController {
   Future<void> end() async {
     await _stopMic();
     await session.stop();
-    await _eventSubscription?.cancel();
+    unawaited(_eventSubscription?.cancel());
     _eventSubscription = null;
     _notify();
   }
 
   Future<void> _stopMic() async {
-    await _micSubscription?.cancel();
+    // Fire-and-forget cancel: in fake-async tests a broadcast-stream cancel
+    // future never completes, and awaiting it would hang the stop tap.
+    unawaited(_micSubscription?.cancel());
     _micSubscription = null;
     if (_micStarted) {
       _micStarted = false;

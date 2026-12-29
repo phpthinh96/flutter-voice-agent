@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'push_to_talk_controller.dart';
 import 'transcript.dart';
 import 'voice_session.dart';
 
@@ -10,12 +11,17 @@ import 'voice_session.dart';
 class VoiceChatScreen extends StatefulWidget {
   const VoiceChatScreen({
     required this.session,
+    this.pushToTalk,
     this.apiKeyProvider,
     this.autoStart = false,
     super.key,
   });
 
   final VoiceSession session;
+
+  /// The push-to-talk controller that owns mic capture and audio playback.
+  /// When provided, start/stop go through it so the mic actually records.
+  final PushToTalkController? pushToTalk;
 
   /// Supplies the API key when the session starts. Defaults to the build-time
   /// `GEMINI_API_KEY` dart-define; tests inject a fixed key instead.
@@ -48,6 +54,15 @@ class _VoiceChatScreenState extends State<VoiceChatScreen> {
   }
 
   Future<void> _toggle() async {
+    final controller = widget.pushToTalk;
+    if (controller != null) {
+      if (widget.session.isListening) {
+        await controller.end();
+      } else {
+        await controller.begin();
+      }
+      return;
+    }
     if (widget.session.isListening) {
       await widget.session.stop();
     } else {
