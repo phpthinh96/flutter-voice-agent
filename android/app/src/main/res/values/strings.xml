@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Required to control the device: the service reads the screen, taps and swipes, and types text on your behalf.</string>
+    <string name="accessibility_service_summary">Flutter Voice Agent device control</string>
+</resources>
