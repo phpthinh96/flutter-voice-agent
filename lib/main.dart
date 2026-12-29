@@ -14,8 +14,12 @@ import 'package:voice_agent/agent/executor.dart';
 import 'package:voice_agent/agent/types.dart';
 import 'package:voice_agent/voice_config.dart';
 
-Future<void> main() async {
+/// The Dart entry point. Accepts an optional `--auto-start` argument so the
+/// Android AssistantRole entry can open straight into a listening session;
+/// the launcher entry passes no args and the app starts idle.
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  final autoStart = args.contains('--auto-start');
   final apiKey = resolveGeminiApiKey();
   if (apiKey == null) {
     // Open the app shell even without a key so the UI can show the
@@ -45,7 +49,7 @@ Future<void> main() async {
       allowedPackages: allowedToolPackages,
     ),
   ).attach();
-  runApp(VoiceAgentApp(session: controller.session));
+  runApp(VoiceAgentApp(session: controller.session, autoStart: autoStart));
 }
 
 /// A transport that refuses to connect; used when the API key is missing so
